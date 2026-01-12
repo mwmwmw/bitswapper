@@ -1,4 +1,5 @@
 #include "wav.h"
+#include "bitflip.h"
 
 // Open and read a WAV file
 WAVFile* wav_open(const char *filename) {
@@ -126,8 +127,7 @@ WAVFile* wav_open(const char *filename) {
 }
 
 // Flip bits in stream based on configured bit pairs
-// Bit positions are 1-16 within each sample (1 = LSB, 16 = MSB)
-// The swap is applied to EVERY sample in the audio data
+// This is a wrapper that uses the portable bitflip module
 void flip_bits_in_stream(WAVFile *wav) {
     if (!wav || !wav->samples || wav->num_samples == 0 || !wav->bit_pairs || wav->num_bit_pairs == 0) {
         return;
@@ -135,36 +135,9 @@ void flip_bits_in_stream(WAVFile *wav) {
 
     // Total number of samples (all channels)
     uint32_t total_samples = wav->num_samples * wav->header.num_channels;
-    int16_t *samples = wav->samples;
-
-    // For each bit pair, apply the swap to every sample
-    for (int p = 0; p < wav->num_bit_pairs; ++p) {
-        int bit_a_pos = wav->bit_pairs[p][0]; // 1-indexed (1-16)
-        int bit_b_pos = wav->bit_pairs[p][1]; // 1-indexed (1-16)
-
-        // Validate bit positions are within 1-16 range
-        if (bit_a_pos < 1 || bit_a_pos > 16 || bit_b_pos < 1 || bit_b_pos > 16) {
-            continue;
-        }
-
-        // Convert to 0-indexed for bit manipulation
-        int ba = bit_a_pos - 1; // 0-15
-        int bb = bit_b_pos - 1; // 0-15
-
-        // Apply the bit swap to EVERY sample
-        for (uint32_t i = 0; i < total_samples; i++) {
-            // Extract bits from this sample
-            uint16_t bit_a = (samples[i] >> ba) & 1;
-            uint16_t bit_b = (samples[i] >> bb) & 1;
-
-            // Swap bits: if they're different, flip both to swap their values
-            if (bit_a != bit_b) {
-                // Flip both bits to swap their values
-                samples[i] ^= (1 << ba);
-                samples[i] ^= (1 << bb);
-            }
-        }
-    }
+    
+    // Use the portable bitflip function
+    bitflip_swap_bits(wav->samples, total_samples, wav->bit_pairs, wav->num_bit_pairs);
 }
 
 // Set bit pairs for flipping

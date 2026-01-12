@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -std=c11 -O2
 TARGET = bitswapper
-SOURCES = main.c wav.c
+SOURCES = main.c wav.c bitflip.c
 OBJECTS = $(SOURCES:.c=.o)
 
 .PHONY: all clean
